@@ -1,0 +1,64 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: tag to build
+        required: true
+permissions:
+  contents: write
+jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: alpine:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - run: apk add --no-cache build-base
+      - run: make release CFLAGS="-O2 -static" && strip yoink
+      - run: ./yoink --no-color
+      - run: tar czf yoink-linux-${{ matrix.arch }}.tar.gz yoink LICENSE README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: yoink-linux-${{ matrix.arch }}.tar.gz
+  macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [arm64, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - run: make release CFLAGS="-O2 -arch ${{ matrix.arch }} -mmacosx-version-min=11.0" LDFLAGS="-arch ${{ matrix.arch }}" && strip yoink
+      - run: file yoink
+      - run: tar czf yoink-macos-${{ matrix.arch }}.tar.gz yoink LICENSE README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: yoink-macos-${{ matrix.arch }}.tar.gz
+  publish:
+    needs: [linux, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: sha256sum *.tar.gz > SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "yoink $TAG" --generate-notes *.tar.gz SHA256SUMS \
+            || gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber *.tar.gz SHA256SUMS

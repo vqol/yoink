@@ -1,0 +1,22 @@
+# Maintainer: python-mxnt
+pkgname=yoink
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Fast system info fetcher with a spinning 3D logo"
+arch=('x86_64' 'aarch64')
+url="https://github.com/vqol/yoink"
+license=('MIT')
+depends=('glibc')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('80fde55a2ff78afb4161fe2cfaeb8bd83a21c6f2735a42f3d0216b38b39570af')
+
+build() {
+  cd "$pkgname-$pkgver"
+  make release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 yoink "$pkgdir/usr/bin/yoink"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

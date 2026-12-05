@@ -100,6 +100,15 @@ gfx = auto
 | FreeBSD, OpenBSD, NetBSD | os, kernel, uptime, cpu, memory, disk, ip, packages |
 | Windows | not yet |
 
+## Install
+
+```sh
+brew install vqol/tap/yoink          # macOS / Linux (Homebrew)
+yay -S yoink                         # Arch (AUR)
+```
+
+Or download a static binary for Linux (x86_64, aarch64) or macOS (arm64, x86_64) from the [releases page](https://github.com/vqol/yoink/releases).
+
 ## Build
 
 ```sh

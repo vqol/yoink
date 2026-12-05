@@ -12,6 +12,7 @@ permissions:
 jobs:
   linux:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: ubuntu-latest
@@ -19,14 +20,13 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: aarch64
     runs-on: ${{ matrix.runner }}
-    container: alpine:latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - run: apk add --no-cache build-base
-      - run: make release CFLAGS="-O2 -static" && strip yoink
-      - run: ./yoink --no-color
+      - name: static musl build
+        run: docker run --rm -v "$PWD:/src" -w /src alpine:latest sh -c 'apk add --no-cache build-base && make release CFLAGS="-O2 -static" && strip yoink'
+      - run: ./yoink --no-color && file yoink
       - run: tar czf yoink-linux-${{ matrix.arch }}.tar.gz yoink LICENSE README.md
       - uses: actions/upload-artifact@v4
         with:

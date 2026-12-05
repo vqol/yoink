@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-13]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: make release
+      - run: ./yoink --no-color
+      - run: ./yoink --json | python3 -m json.tool
+      - run: ./yoink --bench --no-color > /dev/null
+  alpine:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: apk add --no-cache build-base python3
+      - run: make release CFLAGS="-O2 -static"
+      - run: ./yoink --no-color && ./yoink --json | python3 -m json.tool
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y gmake
+          run: gmake && ./yoink --no-color && ./yoink --json
